@@ -22,6 +22,13 @@ final class Worktree
     /** @var list<string> */
     private const array LOCAL_FILES = ['composer.local.json', 'composer.local.lock'];
 
+    /**
+     * The package's gitignored choice of which sibling checkout each package
+     * links (a job worktree of an unreleased change, say), read by its
+     * bin/composer-local.php when it regenerates composer.local.json.
+     */
+    private const string LOCAL_OVERRIDES = 'composer.local.overrides.json';
+
     /** @var list<string> */
     private const array INSTALL = ['composer', 'install', '--no-interaction'];
 
@@ -244,11 +251,15 @@ final class Worktree
     }
 
     /**
-     * Installs the worktree's dependencies. `auto` copies composer.local.json
-     * and composer.local.lock from the package root, each only when the
-     * worktree has none, then runs `composer install` from the local manifest
-     * when the worktree has one, else plain (ignoring any COMPOSER the caller
-     * set). Any other value is a command, run in the worktree as is.
+     * Installs the worktree's dependencies. Either way the package root's
+     * composer.local.overrides.json is copied in first, when the worktree has
+     * none, so a setup that regenerates the local manifest (`composer
+     * local:update`) links the same checkouts the package does. `auto` then
+     * copies composer.local.json and composer.local.lock from the package
+     * root, each only when the worktree has none, and runs `composer install`
+     * from the local manifest when the worktree has one, else plain (ignoring
+     * any COMPOSER the caller set). Any other value is a command, run in the
+     * worktree as is.
      *
      * @return array{0: int, 1: string, 2: string} exit code, output (stderr included), and what ran
      */
@@ -256,6 +267,17 @@ final class Worktree
     {
         $absolute = self::absolute($project, $path);
         $setup = trim($setup);
+
+        $from = $project->path(self::LOCAL_OVERRIDES);
+        $to = $absolute.'/'.self::LOCAL_OVERRIDES;
+
+        if (is_file($from) && ! file_exists($to)) {
+            $reason = self::copy($from, $to);
+
+            if ($reason !== null) {
+                return [1, "Could not copy {$from} to {$to}: {$reason}", 'copying '.self::LOCAL_OVERRIDES.' into the worktree'];
+            }
+        }
 
         if ($setup !== self::AUTO && $setup !== '') {
             [$code, $out] = Shell::run(preg_split('/\s+/', $setup) ?: [], $absolute, withStderr: true);
