@@ -188,7 +188,7 @@ new_package: { type: laravel, vendor: null, namespace: null, features: [config],
 
 The `implementer` and `reworker` get 80 turns by default (they had 40), so a build group has room to commit and return its result. A `max_turns` your `ring-master.yml` already sets, published from this example or overridden, stays as it is.
 
-With `build.worktree.mode: per-job`, the factory sets up a single package's job worktree with `ringside worktrees <spec> --setup`. `setup: auto` copies the package's `composer.local.json` (and `composer.local.lock`) into the worktree when it has one, leaving a copy the worktree already holds alone, and runs `composer install` with `COMPOSER=composer.local.json`, so its local path repositories (`../Keystone`) resolve as in the main checkout; without one it runs a plain `composer install`. Any other `setup` value is a command run in the worktree as is.
+With `build.worktree.mode: per-job`, the factory sets up a single package's job worktree with `ringside worktrees <spec> --setup`. `setup: auto` copies the package's `composer.local.json` (and `composer.local.lock`) into the worktree when it has one, leaving a copy the worktree already holds alone, and runs `composer install` with `COMPOSER=composer.local.json`, so its local path repositories (`../Keystone`) resolve as in the main checkout; without one it runs a plain `composer install`. Any other `setup` value is a command run in the worktree as is, such as `composer local:update` for a package whose `bin/composer-local.php` regenerates the manifest. Either way, the package's gitignored `composer.local.overrides.json` (which sibling checkout each package links) is copied in first when the worktree has none.
 
 ## Trackers and hosts
 

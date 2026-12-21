@@ -245,6 +245,21 @@ describe('setup', function () {
             ->and(composerRuns($this->bin))->toBe([]);
     });
 
+    it('copies the package\'s link overrides before any setup, leaving the worktree\'s own alone', function (string $setup) {
+        writeFixture($this->project->root, 'composer.local.overrides.json', "{\"Keen\": \"../Keen--job\"}\n");
+
+        [$code] = Worktree::setup($this->project, $this->path, $setup);
+
+        expect($code)->toBe(0)
+            ->and(file_get_contents($this->path.'/composer.local.overrides.json'))->toBe("{\"Keen\": \"../Keen--job\"}\n");
+
+        writeFixture($this->path, 'composer.local.overrides.json', "{}\n");
+
+        Worktree::setup($this->project, $this->path, $setup);
+
+        expect(file_get_contents($this->path.'/composer.local.overrides.json'))->toBe("{}\n");
+    })->with(['auto' => 'auto', 'a command' => 'composer local:update']);
+
     it('never runs the package\'s local:install', function (bool $manifest) {
         if ($manifest) {
             writeFixture($this->project->root, 'composer.local.json', "{}\n");
